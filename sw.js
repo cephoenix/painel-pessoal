@@ -1,6 +1,6 @@
 // Service worker: deixa o app abrir offline e mostra notificações.
 // Ao mudar qualquer arquivo do app, aumente o número da versão abaixo.
-const CACHE = 'painel-pessoal-v12';
+const CACHE = 'painel-pessoal-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -38,29 +38,19 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
-  // Páginas: tenta a rede primeiro (pega atualizações), cai para o cache offline.
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
-    return;
-  }
-
-  // Demais arquivos: cache primeiro, rede depois.
+  // Rede primeiro para tudo (página, estilos e scripts), e o cache só quando estiver sem internet.
+  // Assim a página nova nunca abre com o estilo velho depois de uma atualização.
+  const isPage = req.mode === 'navigate';
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
-      }
-      return res;
-    }))
+    (isPage ? fetch(req) : fetch(req, { cache: 'no-cache' }))
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(isPage ? './index.html' : req, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(isPage ? './index.html' : req, { ignoreSearch: true }))
   );
 });
 
