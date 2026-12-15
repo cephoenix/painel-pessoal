@@ -1,6 +1,6 @@
 // Service worker: deixa o app abrir offline e mostra notificações.
 // Ao mudar qualquer arquivo do app, aumente o número da versão abaixo.
-const CACHE = 'painel-pessoal-v2';
+const CACHE = 'painel-pessoal-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -17,7 +17,12 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache: 'reload' busca direto do servidor, para não guardar uma cópia velha do cache HTTP.
+  event.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
