@@ -71,21 +71,16 @@
         <button type="submit" class="btn">Adicionar</button>
         <datalist id="shop-suggestions"></datalist>
       </form>
+      <button type="button" class="btn btn-ghost wide-btn" id="btn-open-recurring">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>
+        <span id="recurring-btn-label">Adicionar recorrentes</span>
+      </button>
 
-      <div class="section-head">
-        <h2 class="section-title">Recorrentes</h2>
-        <button type="button" class="btn btn-small btn-ghost" id="btn-add-all-recurring" hidden>Adicionar todos</button>
-      </div>
-      <div class="chips" id="recurring-chips"></div>
-
-      <h2 class="section-title">Para comprar</h2>
+      <h2 class="section-title" id="shop-title">Para comprar</h2>
       <ul class="list" id="shop-list"></ul>
-
-      <div class="section-head" id="cart-head" hidden>
-        <h2 class="section-title">No carrinho</h2>
-        <button type="button" class="btn btn-small btn-ghost" id="btn-clear-cart">Limpar comprados</button>
+      <div class="list-foot">
+        <button type="button" class="btn btn-small btn-ghost" id="btn-clear-cart" hidden>Tirar os comprados da lista</button>
       </div>
-      <ul class="list" id="cart-list"></ul>
     </section>
   </main>
 
@@ -162,6 +157,24 @@
         <span class="spacer"></span>
         <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
         <button type="submit" class="btn">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo: itens recorrentes -->
+  <dialog id="dlg-recurring" class="sheet">
+    <form method="dialog" id="form-recurring">
+      <h2>Itens recorrentes</h2>
+      <p class="muted small">São os itens que você compra sempre. Toque em um para pôr na lista ou tirar dela.</p>
+      <div class="add-row">
+        <input type="text" id="rec-input" placeholder="Novo recorrente (ex.: café)" aria-label="Novo item recorrente" autocomplete="off" enterkeyhint="done">
+        <button type="button" class="btn btn-ghost" id="btn-rec-add">Salvar</button>
+      </div>
+      <ul class="list rec-list" id="rec-list"></ul>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" id="btn-rec-all">Pôr todos na lista</button>
+        <span class="spacer"></span>
+        <button type="submit" class="btn">Pronto</button>
       </div>
     </form>
   </dialog>

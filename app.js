@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 
 const state = {
   view: 'home',
@@ -182,8 +182,7 @@ async function addShopItem(name) {
   if (!name) return null;
   const existing = findShop(name);
   if (existing) {
-    if (existing.inList && !existing.done) { toast(`"${existing.name}" já está na lista`); return existing; }
-    existing.name = name;
+    if (existing.inList && !existing.done) { toast(`"${existing.name}" já está na lista`); return null; }
     existing.inList = true;
     existing.done = false;
     existing.addedAt = Date.now();
@@ -201,13 +200,6 @@ async function toggleShopDone(item) {
   renderShopping();
 }
 
-async function toggleRecurring(item) {
-  item.recurring = !item.recurring;
-  await saveShop(item);
-  toast(item.recurring ? `"${item.name}" agora é recorrente` : `"${item.name}" não é mais recorrente`);
-  renderShopping();
-}
-
 // Tira da lista. Recorrentes e itens já usados continuam guardados para as sugestões.
 async function removeFromList(item) {
   item.inList = false;
@@ -222,9 +214,9 @@ async function clearCart() {
   if (bought.length) toast(bought.length === 1 ? '1 item tirado da lista' : `${bought.length} itens tirados da lista`);
 }
 
-const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/></svg>';
 const X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
+// Uma linha da lista de compras: marcar = comprado; X = tirar da lista.
 function shopItem(item) {
   const li = document.createElement('li');
   li.className = 'item shop-item' + (item.done ? ' done' : '');
@@ -233,8 +225,8 @@ function shopItem(item) {
   cb.type = 'checkbox';
   cb.className = 'check';
   cb.checked = !!item.done;
-  cb.setAttribute('aria-label', item.done ? `Tirar "${item.name}" do carrinho` : `Pôr "${item.name}" no carrinho`);
-  cb.addEventListener('click', () => toggleShopDone(item));
+  cb.setAttribute('aria-label', item.done ? `Desmarcar "${item.name}"` : `Marcar "${item.name}" como comprado`);
+  cb.addEventListener('click', (e) => { e.stopPropagation(); toggleShopDone(item); });
 
   const main = document.createElement('div');
   main.className = 'item-main';
@@ -242,16 +234,16 @@ function shopItem(item) {
   title.className = 'item-title';
   title.textContent = item.name;
   main.append(title);
-  main.addEventListener('click', () => toggleShopDone(item));
-
-  const star = document.createElement('button');
-  star.type = 'button';
-  star.className = 'mini-btn star';
-  star.innerHTML = STAR_SVG;
-  star.setAttribute('aria-pressed', String(!!item.recurring));
-  star.setAttribute('aria-label', item.recurring ? 'Deixar de ser recorrente' : 'Marcar como recorrente');
-  star.title = item.recurring ? 'Recorrente' : 'Marcar como recorrente';
-  star.addEventListener('click', () => toggleRecurring(item));
+  if (item.recurring) {
+    const sub = document.createElement('div');
+    sub.className = 'item-sub';
+    const b = document.createElement('span');
+    b.className = 'badge';
+    b.textContent = 'recorrente';
+    sub.append(b);
+    main.append(sub);
+  }
+  li.addEventListener('click', () => toggleShopDone(item));
 
   const del = document.createElement('button');
   del.type = 'button';
@@ -259,9 +251,9 @@ function shopItem(item) {
   del.innerHTML = X_SVG;
   del.setAttribute('aria-label', `Tirar "${item.name}" da lista`);
   del.title = 'Tirar da lista';
-  del.addEventListener('click', async () => { await removeFromList(item); renderShopping(); });
+  del.addEventListener('click', async (e) => { e.stopPropagation(); await removeFromList(item); renderShopping(); });
 
-  li.append(cb, main, star, del);
+  li.append(cb, main, del);
   return li;
 }
 
@@ -269,48 +261,116 @@ const byName = (a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'b
 
 function renderShopping() {
   const toBuy = state.shopping.filter((x) => x.inList && !x.done).sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
-  const cart = state.shopping.filter((x) => x.inList && x.done).sort(byName);
-  const spare = state.shopping.filter((x) => x.recurring && !x.inList).sort(byName);
+  const bought = state.shopping.filter((x) => x.inList && x.done).sort(byName);
 
-  const chips = $('#recurring-chips');
-  chips.replaceChildren();
-  if (spare.length) {
-    spare.forEach((item) => {
-      const c = document.createElement('button');
-      c.type = 'button';
-      c.className = 'chip';
-      c.textContent = item.name;
-      c.setAttribute('aria-label', `Adicionar ${item.name}`);
-      c.addEventListener('click', async () => { await addShopItem(item.name); renderShopping(); });
-      chips.append(c);
-    });
-  } else {
-    const p = document.createElement('p');
-    p.className = 'hint';
-    p.textContent = state.shopping.some((x) => x.recurring)
-      ? 'Todos os recorrentes já estão na lista.'
-      : 'Toque na estrela de um item para guardá-lo como recorrente. Depois ele volta para a lista com um toque.';
-    chips.append(p);
-  }
-  $('#btn-add-all-recurring').hidden = spare.length < 2;
-
+  $('#shop-title').textContent = toBuy.length ? `Para comprar (${toBuy.length})` : 'Para comprar';
   const ul = $('#shop-list');
   ul.replaceChildren();
-  if (toBuy.length) toBuy.forEach((x) => ul.append(shopItem(x)));
-  else ul.append(emptyItem(cart.length ? 'Tudo no carrinho.' : 'A lista está vazia.'));
+  if (!toBuy.length && !bought.length) {
+    ul.append(emptyItem('A lista está vazia. Escreva um item acima ou toque em "Adicionar recorrentes".'));
+  }
+  // Tudo numa lista só: o que falta em cima, o que já foi comprado embaixo, riscado.
+  toBuy.forEach((x) => ul.append(shopItem(x)));
+  bought.forEach((x) => ul.append(shopItem(x)));
 
-  const cl = $('#cart-list');
-  cl.replaceChildren();
-  cart.forEach((x) => cl.append(shopItem(x)));
-  $('#cart-head').hidden = !cart.length;
+  const clear = $('#btn-clear-cart');
+  clear.hidden = !bought.length;
+  clear.textContent = bought.length === 1 ? 'Tirar o comprado da lista' : `Tirar os ${bought.length} comprados da lista`;
+
+  const recurring = state.shopping.filter((x) => x.recurring);
+  const missing = recurring.filter((x) => !(x.inList && !x.done)).length;
+  $('#recurring-btn-label').textContent = !recurring.length ? 'Adicionar recorrentes'
+    : missing ? `Adicionar recorrentes (${missing} fora da lista)` : 'Recorrentes (todos na lista)';
 
   const dl = $('#shop-suggestions');
   dl.replaceChildren();
-  state.shopping.filter((x) => !(x.inList && !x.done)).sort(byName).forEach((x) => {
+  state.shopping.filter((x) => !x.inList).sort(byName).forEach((x) => {
     const o = document.createElement('option');
     o.value = x.name;
     dl.append(o);
   });
+
+  if ($('#dlg-recurring').open) renderRecurring();
+}
+
+// ---------- Recorrentes ----------
+function renderRecurring() {
+  const ul = $('#rec-list');
+  ul.replaceChildren();
+  const list = state.shopping.filter((x) => x.recurring).sort(byName);
+  if (!list.length) {
+    ul.append(emptyItem('Nenhum ainda. Escreva acima os itens que você compra sempre.'));
+  }
+  list.forEach((item) => {
+    const inList = item.inList && !item.done;
+    const li = document.createElement('li');
+    li.className = 'item shop-item rec-item' + (inList ? ' in-list' : '');
+    li.tabIndex = 0;
+    li.setAttribute('role', 'button');
+    li.setAttribute('aria-pressed', String(inList));
+    const mark = document.createElement('span');
+    mark.className = 'add-mark';
+    mark.textContent = inList ? '✓' : '+';
+    mark.setAttribute('aria-hidden', 'true');
+    const main = document.createElement('div');
+    main.className = 'item-main';
+    const title = document.createElement('div');
+    title.className = 'item-title';
+    title.textContent = item.name;
+    const st = document.createElement('div');
+    st.className = 'rec-state';
+    st.textContent = inList ? 'Na lista' : 'Toque para pôr na lista';
+    main.append(title, st);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'mini-btn';
+    del.innerHTML = X_SVG;
+    del.setAttribute('aria-label', `Tirar "${item.name}" dos recorrentes`);
+    del.title = 'Tirar dos recorrentes';
+    del.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (!confirm(`Tirar "${item.name}" dos recorrentes? Se estiver na lista de compras, continua lá.`)) return;
+      item.recurring = false;
+      await saveShop(item);
+      renderShopping();
+      renderRecurring();
+    });
+    const toggle = async () => {
+      if (inList) await removeFromList(item); else await addShopItem(item.name);
+      renderShopping();
+      renderRecurring();
+    };
+    li.addEventListener('click', toggle);
+    li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    li.append(mark, main, del);
+    ul.append(li);
+  });
+  const missing = list.filter((x) => !(x.inList && !x.done));
+  $('#btn-rec-all').hidden = !missing.length;
+}
+
+async function addRecurring() {
+  const input = $('#rec-input');
+  const name = input.value.replace(/\s+/g, ' ').trim();
+  if (!name) { input.focus(); return; }
+  let item = findShop(name);
+  if (item) {
+    item.recurring = true;
+    await saveShop(item);
+  } else {
+    item = { id: uid(), name, inList: false, done: false, recurring: true, createdAt: Date.now(), addedAt: 0 };
+    await saveShop(item);
+  }
+  input.value = '';
+  renderShopping();
+  renderRecurring();
+  input.focus();
+}
+
+function openRecurring() {
+  $('#rec-input').value = '';
+  renderRecurring();
+  $('#dlg-recurring').showModal();
 }
 
 // ---------- Render ----------
@@ -711,12 +771,17 @@ function bind() {
     if (added) renderShopping();
     input.focus();
   });
-  $('#btn-add-all-recurring').addEventListener('click', async () => {
-    const spare = state.shopping.filter((x) => x.recurring && !x.inList);
-    for (const item of spare) await addShopItem(item.name);
+  $('#btn-open-recurring').addEventListener('click', openRecurring);
+  $('#btn-rec-add').addEventListener('click', addRecurring);
+  $('#rec-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addRecurring(); } });
+  $('#btn-rec-all').addEventListener('click', async () => {
+    const missing = state.shopping.filter((x) => x.recurring && !(x.inList && !x.done));
+    for (const item of missing) await addShopItem(item.name);
     renderShopping();
-    toast(`${spare.length} recorrentes adicionados`);
+    renderRecurring();
+    toast(missing.length === 1 ? '1 item posto na lista' : `${missing.length} itens postos na lista`);
   });
+  closeOn($('#dlg-recurring'));
   $('#btn-clear-cart').addEventListener('click', clearCart);
   $('#stat-shopping-card').addEventListener('click', () => show('shopping'));
 

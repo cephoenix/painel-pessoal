@@ -169,19 +169,12 @@ mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: in
 .tab.active { color: var(--accent); font-weight: 600; }
 
 /* Compras */
-.add-row { display: flex; gap: 8px; margin: 4px 0 6px; }
-.add-row .search { flex: 1; min-width: 0; }
-.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.section-head .btn { margin-top: 12px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip {
-  font: inherit; font-size: .9rem; border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  border-radius: 99px; padding: 7px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-}
-.chip::before { content: "+"; color: var(--accent); font-weight: 700; }
-.chip:hover { background: var(--surface-2); }
-.hint { color: var(--muted); font-size: .88rem; margin: 0 4px; }
-.shop-item { align-items: center; cursor: default; padding: 8px 8px 8px 14px; }
+.add-row { display: flex; gap: 8px; margin: 4px 0 8px; }
+.add-row .search, .add-row input { flex: 1; min-width: 0; }
+.wide-btn { width: 100%; gap: 8px; padding: 11px 16px; }
+.wide-btn svg { width: 20px; height: 20px; }
+.list-foot { display: flex; justify-content: center; margin-top: 12px; }
+.shop-item { align-items: center; cursor: pointer; padding: 8px 6px 8px 14px; }
 .shop-item .item-title { font-weight: 500; }
 .shop-item .check { margin: 0; }
 .mini-btn {
@@ -190,8 +183,16 @@ mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: in
 }
 .mini-btn:hover { background: var(--surface-2); color: var(--text); }
 .mini-btn svg { width: 20px; height: 20px; }
-.mini-btn.star[aria-pressed="true"] { color: var(--accent); }
-.mini-btn.star[aria-pressed="true"] svg { fill: currentColor; }
+.rec-list { max-height: 50vh; overflow-y: auto; }
+.rec-item { box-shadow: none; }
+.rec-item .add-mark {
+  flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent);
+  display: grid; place-items: center; font-weight: 700; line-height: 1;
+}
+.rec-item.in-list { border-color: var(--accent); }
+.rec-item.in-list .add-mark { background: var(--accent); color: var(--accent-text); }
+.rec-state { font-size: .8rem; color: var(--muted); }
+.rec-item.in-list .rec-state { color: var(--accent); font-weight: 600; }
 
 /* Diálogos */
 dialog.sheet {

@@ -7,7 +7,7 @@ Um app pessoal (PWA) com **lembretes**, **anotações** e **lista de compras**. 
 - **Início:** resumo do dia, próximos lembretes e anotações recentes.
 - **Lembretes:** título, data, hora, observação e repetição (todo dia, toda semana, todo mês). Marque como concluído com um toque. Os que repetem avançam para a próxima data.
 - **Anotações:** criar, editar, excluir e buscar (a busca ignora acentos).
-- **Compras:** lista de compras. Marque um item com a estrela para torná-lo recorrente: depois de comprado, ele fica guardado e volta para a lista com um toque (ou com "Adicionar todos"). Itens já usados aparecem como sugestão ao digitar.
+- **Compras:** tudo que falta comprar numa lista só. Marque o que já comprou (fica riscado no fim da lista) e depois tire os comprados. O botão "Adicionar recorrentes" abre os itens que você compra sempre: um toque põe na lista, ou "Pôr todos na lista". Itens já usados aparecem como sugestão ao digitar.
 - **Configurações:** ativar e testar notificações, exportar e importar uma cópia de segurança (.json).
 - Tema claro e escuro, seguindo o aparelho.
 - Atalhos no ícone do app instalado: "Novo lembrete" e "Nova anotação".
