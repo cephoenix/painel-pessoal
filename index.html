@@ -32,6 +32,7 @@
         <div class="stat"><span class="stat-num" id="stat-today">0</span><span class="stat-label">lembretes hoje</span></div>
         <div class="stat"><span class="stat-num" id="stat-late">0</span><span class="stat-label">atrasados</span></div>
         <div class="stat"><span class="stat-num" id="stat-notes">0</span><span class="stat-label">anotações</span></div>
+        <button type="button" class="stat stat-link" id="stat-shopping-card"><span class="stat-num" id="stat-shopping">0</span><span class="stat-label">na lista de compras</span></button>
       </div>
       <div class="banner" id="notif-banner" hidden>
         <span>Ative as notificações para receber os lembretes.</span>
@@ -62,6 +63,30 @@
       </div>
       <ul class="list notes-grid" id="note-list"></ul>
     </section>
+
+    <!-- COMPRAS -->
+    <section class="view" id="view-shopping" data-title="Compras" hidden>
+      <form class="add-row" id="form-shop" autocomplete="off">
+        <input type="text" name="item" id="shop-input" class="search" placeholder="Adicionar item (ex.: 2 kg de arroz)" aria-label="Adicionar item" list="shop-suggestions" enterkeyhint="done">
+        <button type="submit" class="btn">Adicionar</button>
+        <datalist id="shop-suggestions"></datalist>
+      </form>
+
+      <div class="section-head">
+        <h2 class="section-title">Recorrentes</h2>
+        <button type="button" class="btn btn-small btn-ghost" id="btn-add-all-recurring" hidden>Adicionar todos</button>
+      </div>
+      <div class="chips" id="recurring-chips"></div>
+
+      <h2 class="section-title">Para comprar</h2>
+      <ul class="list" id="shop-list"></ul>
+
+      <div class="section-head" id="cart-head" hidden>
+        <h2 class="section-title">No carrinho</h2>
+        <button type="button" class="btn btn-small btn-ghost" id="btn-clear-cart">Limpar comprados</button>
+      </div>
+      <ul class="list" id="cart-list"></ul>
+    </section>
   </main>
 
   <button class="fab" id="fab" aria-label="Adicionar">
@@ -76,6 +101,10 @@
     <button class="tab" data-view="reminders">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
       <span>Lembretes</span>
+    </button>
+    <button class="tab" data-view="shopping">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>
+      <span>Compras</span>
     </button>
     <button class="tab" data-view="notes">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>

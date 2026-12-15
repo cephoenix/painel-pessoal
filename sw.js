@@ -1,6 +1,6 @@
 // Service worker: deixa o app abrir offline e mostra notificações.
 // Ao mudar qualquer arquivo do app, aumente o número da versão abaixo.
-const CACHE = 'painel-pessoal-v8';
+const CACHE = 'painel-pessoal-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -85,13 +85,14 @@ self.addEventListener('notificationclick', (event) => {
 // ---------- Verificação em segundo plano (Chrome/Edge com o app instalado) ----------
 function openDB() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open('painel-pessoal', 1);
+    const req = indexedDB.open('painel-pessoal', 2);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('reminders')) db.createObjectStore('reminders', { keyPath: 'id' }).createIndex('due', 'due');
       if (!db.objectStoreNames.contains('notes')) db.createObjectStore('notes', { keyPath: 'id' }).createIndex('updatedAt', 'updatedAt');
+      if (!db.objectStoreNames.contains('shopping')) db.createObjectStore('shopping', { keyPath: 'id' });
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => { const db = req.result; db.onversionchange = () => db.close(); resolve(db); };
     req.onerror = () => reject(req.error);
   });
 }

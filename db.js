@@ -1,7 +1,7 @@
 // Armazenamento local no IndexedDB. Nada sai do aparelho.
 const DB = (() => {
   const NAME = 'painel-pessoal';
-  const VERSION = 1;
+  const VERSION = 2;
   let dbPromise;
 
   function open() {
@@ -18,8 +18,16 @@ const DB = (() => {
           const s = db.createObjectStore('notes', { keyPath: 'id' });
           s.createIndex('updatedAt', 'updatedAt');
         }
+        if (!db.objectStoreNames.contains('shopping')) {
+          db.createObjectStore('shopping', { keyPath: 'id' });
+        }
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        // Se outra aba ou o service worker precisar atualizar o banco, libera.
+        db.onversionchange = () => { db.close(); dbPromise = null; };
+        resolve(db);
+      };
       req.onerror = () => reject(req.error);
     });
     return dbPromise;

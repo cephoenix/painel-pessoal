@@ -48,6 +48,18 @@
           "sizes": "192x192"
         }
       ]
+    },
+    {
+      "name": "Lista de compras",
+      "short_name": "Compras",
+      "url": "./#compras",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

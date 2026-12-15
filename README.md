@@ -1,12 +1,13 @@
 # Painel Pessoal
 
-Um app pessoal (PWA) com **lembretes** e **anotações**. Abre no navegador, pode ser instalado na tela inicial do celular e funciona offline.
+Um app pessoal (PWA) com **lembretes**, **anotações** e **lista de compras**. Abre no navegador, pode ser instalado na tela inicial do celular e funciona offline.
 
 ## O que tem
 
 - **Início:** resumo do dia, próximos lembretes e anotações recentes.
 - **Lembretes:** título, data, hora, observação e repetição (todo dia, toda semana, todo mês). Marque como concluído com um toque. Os que repetem avançam para a próxima data.
 - **Anotações:** criar, editar, excluir e buscar (a busca ignora acentos).
+- **Compras:** lista de compras. Marque um item com a estrela para torná-lo recorrente: depois de comprado, ele fica guardado e volta para a lista com um toque (ou com "Adicionar todos"). Itens já usados aparecem como sugestão ao digitar.
 - **Configurações:** ativar e testar notificações, exportar e importar uma cópia de segurança (.json).
 - Tema claro e escuro, seguindo o aparelho.
 - Atalhos no ícone do app instalado: "Novo lembrete" e "Nova anotação".

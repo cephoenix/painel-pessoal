@@ -1,11 +1,12 @@
 'use strict';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 
 const state = {
   view: 'home',
   reminders: [],
   notes: [],
+  shopping: [],
   filter: 'pending',
   search: '',
   editingReminder: null,
@@ -112,7 +113,9 @@ function emptyItem(text) {
 
 // ---------- Dados ----------
 async function load() {
-  [state.reminders, state.notes] = await Promise.all([DB.all('reminders'), DB.all('notes')]);
+  [state.reminders, state.notes, state.shopping] = await Promise.all([
+    DB.all('reminders'), DB.all('notes'), DB.all('shopping'),
+  ]);
 }
 
 async function saveReminder(r) {
@@ -155,6 +158,159 @@ async function toggleDone(r) {
   }
   render();
   scheduleCheck();
+}
+
+// ---------- Compras ----------
+// Cada item fica guardado. "inList" diz se está na lista agora; "recurring" marca os
+// itens que você compra sempre, para voltar à lista com um toque.
+async function saveShop(item) {
+  item.updatedAt = Date.now();
+  await DB.put('shopping', item);
+  const i = state.shopping.findIndex((x) => x.id === item.id);
+  if (i === -1) state.shopping.push(item); else state.shopping[i] = item;
+}
+
+async function deleteShop(id) {
+  await DB.remove('shopping', id);
+  state.shopping = state.shopping.filter((x) => x.id !== id);
+}
+
+const findShop = (name) => state.shopping.find((x) => norm(x.name).trim() === norm(name).trim());
+
+async function addShopItem(name) {
+  name = name.replace(/\s+/g, ' ').trim();
+  if (!name) return null;
+  const existing = findShop(name);
+  if (existing) {
+    if (existing.inList && !existing.done) { toast(`"${existing.name}" já está na lista`); return existing; }
+    existing.name = name;
+    existing.inList = true;
+    existing.done = false;
+    existing.addedAt = Date.now();
+    await saveShop(existing);
+    return existing;
+  }
+  const item = { id: uid(), name, inList: true, done: false, recurring: false, createdAt: Date.now(), addedAt: Date.now() };
+  await saveShop(item);
+  return item;
+}
+
+async function toggleShopDone(item) {
+  item.done = !item.done;
+  await saveShop(item);
+  renderShopping();
+}
+
+async function toggleRecurring(item) {
+  item.recurring = !item.recurring;
+  await saveShop(item);
+  toast(item.recurring ? `"${item.name}" agora é recorrente` : `"${item.name}" não é mais recorrente`);
+  renderShopping();
+}
+
+// Tira da lista. Recorrentes e itens já usados continuam guardados para as sugestões.
+async function removeFromList(item) {
+  item.inList = false;
+  item.done = false;
+  await saveShop(item);
+}
+
+async function clearCart() {
+  const bought = state.shopping.filter((x) => x.inList && x.done);
+  for (const item of bought) await removeFromList(item);
+  renderShopping();
+  if (bought.length) toast(bought.length === 1 ? '1 item tirado da lista' : `${bought.length} itens tirados da lista`);
+}
+
+const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/></svg>';
+const X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+
+function shopItem(item) {
+  const li = document.createElement('li');
+  li.className = 'item shop-item' + (item.done ? ' done' : '');
+
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.className = 'check';
+  cb.checked = !!item.done;
+  cb.setAttribute('aria-label', item.done ? `Tirar "${item.name}" do carrinho` : `Pôr "${item.name}" no carrinho`);
+  cb.addEventListener('click', () => toggleShopDone(item));
+
+  const main = document.createElement('div');
+  main.className = 'item-main';
+  const title = document.createElement('div');
+  title.className = 'item-title';
+  title.textContent = item.name;
+  main.append(title);
+  main.addEventListener('click', () => toggleShopDone(item));
+
+  const star = document.createElement('button');
+  star.type = 'button';
+  star.className = 'mini-btn star';
+  star.innerHTML = STAR_SVG;
+  star.setAttribute('aria-pressed', String(!!item.recurring));
+  star.setAttribute('aria-label', item.recurring ? 'Deixar de ser recorrente' : 'Marcar como recorrente');
+  star.title = item.recurring ? 'Recorrente' : 'Marcar como recorrente';
+  star.addEventListener('click', () => toggleRecurring(item));
+
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.className = 'mini-btn';
+  del.innerHTML = X_SVG;
+  del.setAttribute('aria-label', `Tirar "${item.name}" da lista`);
+  del.title = 'Tirar da lista';
+  del.addEventListener('click', async () => { await removeFromList(item); renderShopping(); });
+
+  li.append(cb, main, star, del);
+  return li;
+}
+
+const byName = (a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' });
+
+function renderShopping() {
+  const toBuy = state.shopping.filter((x) => x.inList && !x.done).sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
+  const cart = state.shopping.filter((x) => x.inList && x.done).sort(byName);
+  const spare = state.shopping.filter((x) => x.recurring && !x.inList).sort(byName);
+
+  const chips = $('#recurring-chips');
+  chips.replaceChildren();
+  if (spare.length) {
+    spare.forEach((item) => {
+      const c = document.createElement('button');
+      c.type = 'button';
+      c.className = 'chip';
+      c.textContent = item.name;
+      c.setAttribute('aria-label', `Adicionar ${item.name}`);
+      c.addEventListener('click', async () => { await addShopItem(item.name); renderShopping(); });
+      chips.append(c);
+    });
+  } else {
+    const p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = state.shopping.some((x) => x.recurring)
+      ? 'Todos os recorrentes já estão na lista.'
+      : 'Toque na estrela de um item para guardá-lo como recorrente. Depois ele volta para a lista com um toque.';
+    chips.append(p);
+  }
+  $('#btn-add-all-recurring').hidden = spare.length < 2;
+
+  const ul = $('#shop-list');
+  ul.replaceChildren();
+  if (toBuy.length) toBuy.forEach((x) => ul.append(shopItem(x)));
+  else ul.append(emptyItem(cart.length ? 'Tudo no carrinho.' : 'A lista está vazia.'));
+
+  const cl = $('#cart-list');
+  cl.replaceChildren();
+  cart.forEach((x) => cl.append(shopItem(x)));
+  $('#cart-head').hidden = !cart.length;
+
+  const dl = $('#shop-suggestions');
+  dl.replaceChildren();
+  state.shopping.filter((x) => !(x.inList && !x.done)).sort(byName).forEach((x) => {
+    const o = document.createElement('option');
+    o.value = x.name;
+    dl.append(o);
+  });
 }
 
 // ---------- Render ----------
@@ -242,6 +398,7 @@ function renderHome() {
   $('#stat-today').textContent = pending.filter((r) => dayDiff(r.due) === 0 && r.due >= now).length;
   $('#stat-late').textContent = pending.filter((r) => r.due < now).length;
   $('#stat-notes').textContent = state.notes.length;
+  $('#stat-shopping').textContent = state.shopping.filter((x) => x.inList && !x.done).length;
 
   const ul = $('#home-reminders');
   ul.replaceChildren();
@@ -290,18 +447,19 @@ function renderNotes() {
 function render() {
   if (state.view === 'home') renderHome();
   else if (state.view === 'reminders') renderReminders();
+  else if (state.view === 'shopping') renderShopping();
   else renderNotes();
 }
 
 // ---------- Navegação ----------
-const ROUTES = { home: '', reminders: 'lembretes', notes: 'anotacoes' };
+const ROUTES = { home: '', reminders: 'lembretes', shopping: 'compras', notes: 'anotacoes' };
 
 function show(view, { push = true } = {}) {
   state.view = view;
   $$('.view').forEach((v) => { v.hidden = v.id !== `view-${view}`; });
   $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === view));
   $('#page-title').textContent = $(`#view-${view}`).dataset.title;
-  $('#fab').setAttribute('aria-label', view === 'notes' ? 'Nova anotação' : 'Novo lembrete');
+  $('#fab').setAttribute('aria-label', view === 'notes' ? 'Nova anotação' : view === 'shopping' ? 'Adicionar item' : 'Novo lembrete');
   if (push) {
     const url = ROUTES[view] ? `#${ROUTES[view]}` : location.pathname + location.search;
     history.replaceState(null, '', url);
@@ -488,10 +646,11 @@ async function registerPeriodicSync() {
 async function exportData() {
   const data = {
     app: 'painel-pessoal',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     reminders: await DB.all('reminders'),
     notes: await DB.all('notes'),
+    shopping: await DB.all('shopping'),
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -510,8 +669,10 @@ async function importData(file) {
     if (data.app !== 'painel-pessoal' || !Array.isArray(data.reminders) || !Array.isArray(data.notes)) {
       throw new Error('formato');
     }
-    const ok = confirm(`Importar ${data.reminders.length} lembrete(s) e ${data.notes.length} anotação(ões)? Itens com o mesmo ID serão substituídos; os outros continuam.`);
+    const shopping = Array.isArray(data.shopping) ? data.shopping : [];
+    const ok = confirm(`Importar ${data.reminders.length} lembrete(s), ${data.notes.length} anotação(ões) e ${shopping.length} item(ns) de compras? Itens com o mesmo ID serão substituídos; os outros continuam.`);
     if (!ok) return;
+    for (const s of shopping) if (s && s.id && typeof s.name === 'string' && s.name.trim()) await DB.put('shopping', { inList: false, done: false, recurring: false, ...s });
     for (const r of data.reminders) if (r && r.id && r.title && typeof r.due === 'number') await DB.put('reminders', r);
     for (const n of data.notes) if (n && n.id) await DB.put('notes', { title: '', body: '', ...n });
     await load();
@@ -536,7 +697,28 @@ function bind() {
   $$('.tab').forEach((t) => t.addEventListener('click', () => show(t.dataset.view)));
   window.addEventListener('hashchange', () => show(viewFromHash(), { push: false }));
 
-  $('#fab').addEventListener('click', () => (state.view === 'notes' ? openNote() : openReminder()));
+  $('#fab').addEventListener('click', () => {
+    if (state.view === 'notes') openNote();
+    else if (state.view === 'shopping') { window.scrollTo(0, 0); $('#shop-input').focus(); }
+    else openReminder();
+  });
+
+  $('#form-shop').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('#shop-input');
+    const added = await addShopItem(input.value);
+    input.value = '';
+    if (added) renderShopping();
+    input.focus();
+  });
+  $('#btn-add-all-recurring').addEventListener('click', async () => {
+    const spare = state.shopping.filter((x) => x.recurring && !x.inList);
+    for (const item of spare) await addShopItem(item.name);
+    renderShopping();
+    toast(`${spare.length} recorrentes adicionados`);
+  });
+  $('#btn-clear-cart').addEventListener('click', clearCart);
+  $('#stat-shopping-card').addEventListener('click', () => show('shopping'));
 
   $$('.seg').forEach((b) => b.addEventListener('click', () => {
     state.filter = b.dataset.filter;
