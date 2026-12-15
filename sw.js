@@ -1,12 +1,13 @@
 // Service worker: deixa o app abrir offline e mostra notificações.
 // Ao mudar qualquer arquivo do app, aumente o número da versão abaixo.
-const CACHE = 'painel-pessoal-v7';
+const CACHE = 'painel-pessoal-v8';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './db.js',
   './app.js',
+  './theme.js',
   './manifest.webmanifest',
   './icons/favicon-32.png',
   './icons/icon-192.png',

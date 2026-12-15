@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.3.0';
 
 const state = {
   view: 'home',
@@ -525,6 +525,14 @@ async function importData(file) {
 
 // ---------- Início ----------
 function bind() {
+  const themeSel = $('#theme-select');
+  if (themeSel && window.Tema) {
+    themeSel.value = Tema.get();
+    themeSel.addEventListener('change', () => {
+      Tema.set(themeSel.value);
+      toast(`Tema: ${themeSel.options[themeSel.selectedIndex].text}`);
+    });
+  }
   $$('.tab').forEach((t) => t.addEventListener('click', () => show(t.dataset.view)));
   window.addEventListener('hashchange', () => show(viewFromHash(), { push: false }));
 

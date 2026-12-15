@@ -7,6 +7,7 @@
   <meta name="description" content="Painel pessoal com lembretes e anotações. Funciona offline.">
   <meta name="theme-color" content="#fbf6f1" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#170807" media="(prefers-color-scheme: dark)">
+  <script src="theme.js"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -141,6 +142,17 @@
     <form method="dialog">
       <h2>Configurações</h2>
       <p class="muted">Seus dados ficam só neste aparelho, dentro do navegador. Nada é enviado para o GitHub nem para outro servidor.</p>
+      <div class="setting">
+        <div>
+          <strong>Tema</strong>
+          <p class="muted small">Automático segue o tema do celular.</p>
+        </div>
+        <select id="theme-select" class="select-small" aria-label="Tema">
+          <option value="auto">Automático</option>
+          <option value="light">Claro</option>
+          <option value="dark">Escuro</option>
+        </select>
+      </div>
       <div class="setting">
         <div>
           <strong>Notificações</strong>
