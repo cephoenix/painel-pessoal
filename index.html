@@ -114,22 +114,28 @@
       <label>Título
         <input name="title" required maxlength="140" autocomplete="off" placeholder="Ex.: Pagar a conta de luz">
       </label>
-      <div class="row">
-        <label>Data
-          <input type="date" name="date" required>
-        </label>
-        <label>Hora
-          <input type="time" name="time" required>
+      <label class="check-row">
+        <input type="checkbox" name="nodate">
+        <span>Sem data e hora</span>
+      </label>
+      <div class="when" id="reminder-when">
+        <div class="row">
+          <label>Data
+            <input type="date" name="date" required>
+          </label>
+          <label>Hora
+            <input type="time" name="time" required>
+          </label>
+        </div>
+        <label>Repetir
+          <select name="repeat">
+            <option value="none">Não repetir</option>
+            <option value="daily">Todo dia</option>
+            <option value="weekly">Toda semana</option>
+            <option value="monthly">Todo mês</option>
+          </select>
         </label>
       </div>
-      <label>Repetir
-        <select name="repeat">
-          <option value="none">Não repetir</option>
-          <option value="daily">Todo dia</option>
-          <option value="weekly">Toda semana</option>
-          <option value="monthly">Todo mês</option>
-        </select>
-      </label>
       <label>Observação
         <textarea name="notes" rows="3" maxlength="2000" placeholder="Opcional"></textarea>
       </label>

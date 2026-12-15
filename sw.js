@@ -1,6 +1,6 @@
 // Service worker: deixa o app abrir offline e mostra notificações.
 // Ao mudar qualquer arquivo do app, aumente o número da versão abaixo.
-const CACHE = 'painel-pessoal-v11';
+const CACHE = 'painel-pessoal-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -106,7 +106,7 @@ async function notifyDue() {
     r.onerror = () => reject(r.error);
   });
   const now = Date.now();
-  const due = reminders.filter((r) => !r.done && r.due <= now && r.notifiedFor !== r.due && now - r.due < 12 * 3600 * 1000);
+  const due = reminders.filter((r) => !r.done && typeof r.due === 'number' && r.due <= now && r.notifiedFor !== r.due && now - r.due < 12 * 3600 * 1000);
   for (const r of due) {
     await self.registration.showNotification(r.title, {
       body: r.notes || 'Lembrete',

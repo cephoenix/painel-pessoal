@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.6.0';
 
 const state = {
   view: 'home',
@@ -73,6 +73,9 @@ function nextOccurrence(ts, repeat) {
   return d.getTime();
 }
 
+// Lembrete sem data e hora: due fica null e ele nunca avisa nem atrasa.
+const hasDue = (r) => typeof r.due === 'number';
+
 const REPEAT_LABEL = { daily: 'todo dia', weekly: 'toda semana', monthly: 'todo mês' };
 
 // ---------- Texto ----------
@@ -143,7 +146,7 @@ async function deleteNote(id) {
 }
 
 async function toggleDone(r) {
-  if (!r.done && r.repeat && r.repeat !== 'none') {
+  if (!r.done && hasDue(r) && r.repeat && r.repeat !== 'none') {
     // Lembrete que repete: avança para a próxima vez em vez de concluir.
     let next = nextOccurrence(r.due, r.repeat);
     while (next <= Date.now()) next = nextOccurrence(next, r.repeat);
@@ -394,13 +397,14 @@ function reminderItem(r) {
   const sub = document.createElement('div');
   sub.className = 'item-sub';
   const when = document.createElement('span');
-  when.textContent = formatDue(r.due);
-  if (!r.done) {
+  when.textContent = hasDue(r) ? formatDue(r.due) : 'Sem data';
+  if (!hasDue(r)) when.className = 'nodate';
+  else if (!r.done) {
     if (r.due < Date.now()) when.className = 'late';
     else if (dayDiff(r.due) === 0) when.className = 'today';
   }
   sub.append(when);
-  if (r.repeat && r.repeat !== 'none') {
+  if (hasDue(r) && r.repeat && r.repeat !== 'none') {
     const b = document.createElement('span');
     b.className = 'badge';
     b.textContent = REPEAT_LABEL[r.repeat];
@@ -445,7 +449,13 @@ function noteItem(n, query = '') {
   return li;
 }
 
-const byDue = (a, b) => a.due - b.due;
+// Com data primeiro (pela data); sem data depois (pelo mais recente).
+const byDue = (a, b) => {
+  if (hasDue(a) && hasDue(b)) return a.due - b.due;
+  if (hasDue(a)) return -1;
+  if (hasDue(b)) return 1;
+  return (b.createdAt || 0) - (a.createdAt || 0);
+};
 const byUpdated = (a, b) => b.updatedAt - a.updatedAt;
 
 function renderHome() {
@@ -455,8 +465,9 @@ function renderHome() {
 
   const pending = state.reminders.filter((r) => !r.done).sort(byDue);
   const now = Date.now();
-  $('#stat-today').textContent = pending.filter((r) => dayDiff(r.due) === 0 && r.due >= now).length;
-  $('#stat-late').textContent = pending.filter((r) => r.due < now).length;
+  const dated = pending.filter(hasDue);
+  $('#stat-today').textContent = dated.filter((r) => dayDiff(r.due) === 0 && r.due >= now).length;
+  $('#stat-late').textContent = dated.filter((r) => r.due < now).length;
   $('#stat-notes').textContent = state.notes.length;
   $('#stat-shopping').textContent = state.shopping.filter((x) => x.inList && !x.done).length;
 
@@ -479,7 +490,7 @@ function renderReminders() {
   let list = state.reminders;
   if (state.filter === 'pending') list = list.filter((r) => !r.done).sort(byDue);
   else if (state.filter === 'done') list = list.filter((r) => r.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-  else list = [...list].sort((a, b) => (a.done - b.done) || (a.due - b.due));
+  else list = [...list].sort((a, b) => (a.done - b.done) || byDue(a, b));
 
   const ul = $('#reminder-list');
   ul.replaceChildren();
@@ -545,8 +556,10 @@ function openReminder(r = null) {
   f.reset();
   $('#dlg-reminder-title').textContent = r ? 'Editar lembrete' : 'Novo lembrete';
   $('#btn-del-reminder').hidden = !r;
-  let due = r ? r.due : Date.now() + 60 * 60 * 1000;
-  if (!r) { const d = new Date(due); d.setMinutes(0, 0, 0); due = d.getTime(); }
+  let due = r && hasDue(r) ? r.due : Date.now() + 60 * 60 * 1000;
+  if (!r || !hasDue(r)) { const d = new Date(due); d.setMinutes(0, 0, 0); due = d.getTime(); }
+  f.elements.nodate.checked = !!r && !hasDue(r);
+  syncNoDate();
   f.elements.title.value = r ? r.title : '';
   f.elements.date.value = toDateInput(due);
   f.elements.time.value = toTimeInput(due);
@@ -554,6 +567,14 @@ function openReminder(r = null) {
   f.elements.notes.value = r ? (r.notes || '') : '';
   $('#dlg-reminder').showModal();
   if (!r) f.elements.title.focus();
+}
+
+function syncNoDate() {
+  const f = $('#form-reminder');
+  const off = f.elements.nodate.checked;
+  $('#reminder-when').hidden = off;
+  f.elements.date.required = !off;
+  f.elements.time.required = !off;
 }
 
 function openNote(n = null) {
@@ -573,11 +594,12 @@ async function submitReminder(e) {
   const f = e.target;
   const title = f.elements.title.value.trim();
   if (!title) { f.elements.title.focus(); return; }
-  const due = fromInputs(f.elements.date.value, f.elements.time.value);
+  const noDate = f.elements.nodate.checked;
+  const due = noDate ? null : fromInputs(f.elements.date.value, f.elements.time.value);
   const base = state.editingReminder || { id: uid(), createdAt: Date.now(), done: false };
-  const r = { ...base, title, due, repeat: f.elements.repeat.value, notes: f.elements.notes.value.trim() };
+  const r = { ...base, title, due, repeat: noDate ? 'none' : f.elements.repeat.value, notes: f.elements.notes.value.trim() };
   if (!state.editingReminder || base.due !== due) r.notifiedFor = null;
-  if (r.done && due > Date.now() && base.due !== due) { r.done = false; r.doneAt = null; }
+  if (r.done && due !== null && due > Date.now() && base.due !== due) { r.done = false; r.doneAt = null; }
   await saveReminder(r);
   $('#dlg-reminder').close();
   render();
@@ -653,7 +675,7 @@ async function notify(title, options) {
 const NOTIFY_WINDOW = 12 * 60 * 60 * 1000;
 async function checkDue() {
   const now = Date.now();
-  const due = state.reminders.filter((r) => !r.done && r.due <= now && r.notifiedFor !== r.due);
+  const due = state.reminders.filter((r) => !r.done && hasDue(r) && r.due <= now && r.notifiedFor !== r.due);
   if (!due.length) return;
   const canNotify = notifSupported() && Notification.permission === 'granted';
   for (const r of due) {
@@ -681,7 +703,7 @@ function scheduleCheck() {
   clearTimeout(checkTimer);
   const now = Date.now();
   const upcoming = state.reminders
-    .filter((r) => !r.done && r.notifiedFor !== r.due)
+    .filter((r) => !r.done && hasDue(r) && r.notifiedFor !== r.due)
     .map((r) => r.due)
     .sort((a, b) => a - b)[0];
   // Acorda no próximo vencimento (no máximo a cada 30 s, para não perder relógio adiantado/suspensão).
@@ -733,7 +755,7 @@ async function importData(file) {
     const ok = confirm(`Importar ${data.reminders.length} lembrete(s), ${data.notes.length} anotação(ões) e ${shopping.length} item(ns) de compras? Itens com o mesmo ID serão substituídos; os outros continuam.`);
     if (!ok) return;
     for (const s of shopping) if (s && s.id && typeof s.name === 'string' && s.name.trim()) await DB.put('shopping', { inList: false, done: false, recurring: false, ...s });
-    for (const r of data.reminders) if (r && r.id && r.title && typeof r.due === 'number') await DB.put('reminders', r);
+    for (const r of data.reminders) if (r && r.id && r.title && (typeof r.due === 'number' || r.due === null)) await DB.put('reminders', r);
     for (const n of data.notes) if (n && n.id) await DB.put('notes', { title: '', body: '', ...n });
     await load();
     render();
@@ -797,6 +819,7 @@ function bind() {
   $('#note-search').addEventListener('input', (e) => { state.search = e.target.value; renderNotes(); });
 
   $('#form-reminder').addEventListener('submit', submitReminder);
+  $('#form-reminder').elements.nodate.addEventListener('change', syncNoDate);
   $('#form-note').addEventListener('submit', submitNote);
   closeOn($('#dlg-reminder'));
   closeOn($('#dlg-note'));
