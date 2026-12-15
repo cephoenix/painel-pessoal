@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Painel Pessoal</title>
+  <meta name="description" content="Painel pessoal com lembretes e anotações. Funciona offline.">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Painel">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="page-title">Início</h1>
+    <button class="icon-btn" id="btn-settings" aria-label="Configurações" title="Configurações">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <!-- INÍCIO -->
+    <section class="view" id="view-home" data-title="Início">
+      <p class="greeting" id="greeting"></p>
+      <div class="cards">
+        <div class="stat"><span class="stat-num" id="stat-today">0</span><span class="stat-label">lembretes hoje</span></div>
+        <div class="stat"><span class="stat-num" id="stat-late">0</span><span class="stat-label">atrasados</span></div>
+        <div class="stat"><span class="stat-num" id="stat-notes">0</span><span class="stat-label">anotações</span></div>
+      </div>
+      <div class="banner" id="notif-banner" hidden>
+        <span>Ative as notificações para receber os lembretes.</span>
+        <button class="btn btn-small" id="btn-enable-notif">Ativar</button>
+      </div>
+      <h2 class="section-title">Próximos lembretes</h2>
+      <ul class="list" id="home-reminders"></ul>
+      <h2 class="section-title">Anotações recentes</h2>
+      <ul class="list" id="home-notes"></ul>
+    </section>
+
+    <!-- LEMBRETES -->
+    <section class="view" id="view-reminders" data-title="Lembretes" hidden>
+      <div class="toolbar">
+        <div class="segmented" role="tablist" aria-label="Filtro de lembretes">
+          <button class="seg active" data-filter="pending" role="tab" aria-selected="true">Pendentes</button>
+          <button class="seg" data-filter="done" role="tab" aria-selected="false">Concluídos</button>
+          <button class="seg" data-filter="all" role="tab" aria-selected="false">Todos</button>
+        </div>
+      </div>
+      <ul class="list" id="reminder-list"></ul>
+    </section>
+
+    <!-- ANOTAÇÕES -->
+    <section class="view" id="view-notes" data-title="Anotações" hidden>
+      <div class="toolbar">
+        <input type="search" id="note-search" class="search" placeholder="Buscar anotações" aria-label="Buscar anotações">
+      </div>
+      <ul class="list notes-grid" id="note-list"></ul>
+    </section>
+  </main>
+
+  <button class="fab" id="fab" aria-label="Adicionar">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <nav class="tabbar" aria-label="Navegação">
+    <button class="tab active" data-view="home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>
+      <span>Início</span>
+    </button>
+    <button class="tab" data-view="reminders">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+      <span>Lembretes</span>
+    </button>
+    <button class="tab" data-view="notes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>
+      <span>Anotações</span>
+    </button>
+  </nav>
+
+  <!-- Diálogo: lembrete -->
+  <dialog id="dlg-reminder" class="sheet">
+    <form method="dialog" id="form-reminder">
+      <h2 id="dlg-reminder-title">Novo lembrete</h2>
+      <label>Título
+        <input name="title" required maxlength="140" autocomplete="off" placeholder="Ex.: Pagar a conta de luz">
+      </label>
+      <div class="row">
+        <label>Data
+          <input type="date" name="date" required>
+        </label>
+        <label>Hora
+          <input type="time" name="time" required>
+        </label>
+      </div>
+      <label>Repetir
+        <select name="repeat">
+          <option value="none">Não repetir</option>
+          <option value="daily">Todo dia</option>
+          <option value="weekly">Toda semana</option>
+          <option value="monthly">Todo mês</option>
+        </select>
+      </label>
+      <label>Observação
+        <textarea name="notes" rows="3" maxlength="2000" placeholder="Opcional"></textarea>
+      </label>
+      <div class="actions">
+        <button type="button" class="btn btn-danger" id="btn-del-reminder" hidden>Excluir</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo: anotação -->
+  <dialog id="dlg-note" class="sheet">
+    <form method="dialog" id="form-note">
+      <h2 id="dlg-note-title">Nova anotação</h2>
+      <label>Título
+        <input name="title" maxlength="140" autocomplete="off" placeholder="Sem título">
+      </label>
+      <label>Texto
+        <textarea name="body" rows="10" placeholder="Escreva aqui"></textarea>
+      </label>
+      <div class="actions">
+        <button type="button" class="btn btn-danger" id="btn-del-note" hidden>Excluir</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo: configurações -->
+  <dialog id="dlg-settings" class="sheet">
+    <form method="dialog">
+      <h2>Configurações</h2>
+      <p class="muted">Seus dados ficam só neste aparelho, dentro do navegador. Nada é enviado para o GitHub nem para outro servidor.</p>
+      <div class="setting">
+        <div>
+          <strong>Notificações</strong>
+          <p class="muted small" id="notif-status"></p>
+        </div>
+        <button type="button" class="btn btn-small" id="btn-notif-settings">Ativar</button>
+      </div>
+      <div class="setting">
+        <div>
+          <strong>Testar notificação</strong>
+          <p class="muted small">Mostra uma notificação agora.</p>
+        </div>
+        <button type="button" class="btn btn-small btn-ghost" id="btn-test-notif">Testar</button>
+      </div>
+      <div class="setting">
+        <div>
+          <strong>Cópia de segurança</strong>
+          <p class="muted small">Salva ou restaura seus dados num arquivo .json.</p>
+        </div>
+        <div class="stack">
+          <button type="button" class="btn btn-small btn-ghost" id="btn-export">Exportar</button>
+          <label class="btn btn-small btn-ghost file-btn">Importar<input type="file" id="file-import" accept="application/json,.json" hidden></label>
+        </div>
+      </div>
+      <p class="muted small" id="app-version"></p>
+      <div class="actions">
+        <span class="spacer"></span>
+        <button type="submit" class="btn">Fechar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <template id="tpl-empty">
+    <li class="empty"></li>
+  </template>
+
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
