@@ -1,33 +1,34 @@
 :root {
-  --bg: #f6f7fb;
+  --bg: #fbf6f1;
   --surface: #ffffff;
-  --surface-2: #eef0f6;
-  --text: #171a23;
-  --muted: #646b7d;
-  --border: #e1e4ec;
-  --accent: #4f46e5;
+  --surface-2: #f5ebe2;
+  --text: #2a1210;
+  --muted: #7a5a52;
+  --border: #eddcd0;
+  --accent: #c2410c;
   --accent-text: #ffffff;
-  --danger: #dc2626;
+  --flame: linear-gradient(135deg, #dc2626 0%, #f97316 60%, #f59e0b 100%);
+  --danger: #b91c1c;
   --warn: #b45309;
   --ok: #15803d;
   --radius: 14px;
-  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 16px rgba(16, 24, 40, .06);
+  --shadow: 0 1px 2px rgba(60, 20, 10, .06), 0 4px 16px rgba(60, 20, 10, .07);
   --tabbar-h: 64px;
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1117;
-    --surface: #181b24;
-    --surface-2: #222634;
-    --text: #e8eaf1;
-    --muted: #9aa1b2;
-    --border: #2a2f3d;
-    --accent: #818cf8;
-    --accent-text: #0f1117;
+    --bg: #170807;
+    --surface: #22100d;
+    --surface-2: #2f1713;
+    --text: #fbeee6;
+    --muted: #c4a49a;
+    --border: #3d1f19;
+    --accent: #fb923c;
+    --accent-text: #1c0806;
     --danger: #f87171;
-    --warn: #fbbf24;
+    --warn: #fcd34d;
     --ok: #4ade80;
     --shadow: none;
   }
@@ -74,7 +75,7 @@ main { max-width: 760px; margin: 0 auto; padding: 0 16px 24px; }
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 14px; display: flex; flex-direction: column; box-shadow: var(--shadow);
 }
-.stat-num { font-size: 1.75rem; font-weight: 700; }
+.stat-num { font-size: 1.75rem; font-weight: 700; color: var(--accent); }
 .stat-label { font-size: .8rem; color: var(--muted); }
 
 .banner {
@@ -130,8 +131,8 @@ mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: in
 .fab {
   position: fixed; right: 20px; bottom: calc(var(--tabbar-h) + 18px + env(safe-area-inset-bottom));
   width: 56px; height: 56px; border-radius: 18px; border: 0; cursor: pointer;
-  background: var(--accent); color: var(--accent-text); display: grid; place-items: center;
-  box-shadow: 0 6px 20px rgba(79, 70, 229, .35); z-index: 6;
+  background: var(--flame); color: #fff; display: grid; place-items: center;
+  box-shadow: 0 6px 20px rgba(234, 88, 12, .4); z-index: 6;
 }
 .fab svg { width: 26px; height: 26px; }
 

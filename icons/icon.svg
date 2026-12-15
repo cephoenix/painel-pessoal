@@ -1,6 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="22" fill="#4f46e5"/>
-  <rect x="27" y="24" width="46" height="52" rx="6" fill="none" stroke="#fff" stroke-width="4.5"/>
-  <path d="M37 39.6h25.8M37 50h25.8M37 60.4h15.6" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="73" cy="24" r="8.5" fill="#fbbf24"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="62%" r="70%">
+      <stop offset="0" stop-color="#5a1410"/>
+      <stop offset="1" stop-color="#1c0806"/>
+    </radialGradient>
+    <linearGradient id="fire" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#e11d2a"/>
+      <stop offset="0.5" stop-color="#f97316"/>
+      <stop offset="1" stop-color="#fcd34d"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g id="wing" fill="url(#fire)">
+    <path d="M246 262
+             C214 238 176 222 140 186
+             C120 166 104 140 98 108
+             C118 132 136 142 152 146
+             C136 124 128 100 130 74
+             C146 104 166 122 186 132
+             C176 110 174 88 182 66
+             C194 100 212 128 238 152
+             C250 176 254 214 246 262 Z"/>
+  </g>
+  <use href="#wing" transform="translate(512 0) scale(-1 1)"/>
+  <path fill="url(#fire)" d="M256 300
+           C236 338 214 360 196 404
+           C218 388 230 384 240 386
+           C232 410 234 432 246 452
+           C250 430 254 416 256 412
+           C258 416 262 430 266 452
+           C278 432 280 410 272 386
+           C282 384 294 388 316 404
+           C298 360 276 338 256 300 Z"/>
+  <path fill="url(#body)" d="M256 150
+           C272 150 282 164 280 182
+           C278 200 296 228 292 266
+           C288 300 272 320 256 334
+           C240 320 224 300 220 266
+           C216 228 234 200 232 182
+           C230 164 240 150 256 150 Z"/>
+  <path fill="#fcd34d" d="M256 150 C252 130 244 118 234 112 C248 114 258 124 262 140 C266 126 276 118 288 118 C276 126 268 138 266 152 Z"/>
+  <path fill="#fde68a" d="M276 170 L300 178 L278 184 Z"/>
+  <circle cx="264" cy="172" r="4.5" fill="#3b0a0a"/>
 </svg>
